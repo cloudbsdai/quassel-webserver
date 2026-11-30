@@ -15,7 +15,8 @@ module.exports = {
         socket: false,  // Tells the webserver to listen for connections on a local socket. This should be a path. Can be overridden by '--socket' argument
         listen: null,  // Address on which to listen for connection, defaults to listening on all available IPs. Can be overridden by '--listen' argument
         port: null,  // Port on which to listen for connection, defaults to 64080 for http mode, 64443 for https. Can be overridden by '--port' argument
-        mode: null  // can be 'http' or 'https', defaults to 'https'. Can be overridden by '--mode' argument
+        mode: null,  // can be 'http' or 'https', defaults to 'https'. Can be overridden by '--mode' argument
+        redirectHost: null  // https mode only: 'host[:port]' that plain http requests are redirected to, e.g. 'chat.example.org:8443'. When null, the Host header is used if it is a valid host name or IP address, otherwise the listen address (or localhost). Set it whenever the server is reachable by name.
     },
     themes: ['default', 'darksolarized'],  // Available themes
     forcedefault: false,  // Will force default host and port to be used if true, and will hide the corresponding fields in the UI.

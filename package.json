@@ -24,10 +24,13 @@
   "type": "module",
   "scripts": {
     "start": "node app.js",
-    "dev": "nodemon app.js -m http -p 64111"
+    "dev": "nodemon app.js -m http -p 64111",
+    "audit:check": "npm audit --audit-level=high",
+    "build:css":"node scripts/build-css.js",
+    "test": "node --test"
   },
   "engines": {
-    "node": ">= 16"
+    "node": ">=20.10"
   },
   "keywords": [
     "quassel",
@@ -35,24 +38,21 @@
     "quassel-webserver"
   ],
   "dependencies": {
-    "libquassel": "^4.0.0",
-    "body-parser": "^1.20.2",
+    "@httptoolkit/httpolyglot": "^2.1.1",
+    "body-parser": "^1.20.9",
     "commander": "^11.1.0",
-    "cookie-parser": "^1.4.6",
-    "express": "^4.18.2",
-    "less": "^4.2.0",
-    "less-middleware": "^3.1.0",
-    "morgan": "^1.10.0",
-    "pug": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.22.3",
+    "libquassel": "^4.0.0",
+    "morgan": "^1.12.1",
+    "pug": "^3.0.4",
     "resolve-esm": "^2.0.3",
     "serve-favicon": "~2.5.0",
     "untildify": "^5.0.0",
-    "ws": "^8.14.2"
-  },
-  "optionalDependencies": {
-    "@httptoolkit/httpolyglot": "^2.1.1"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
+    "less": "^4.2.0",
     "nodemon": "^3.0.1"
   }
 }
