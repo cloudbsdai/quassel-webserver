@@ -3,7 +3,8 @@
 # quassel-webserver
 A web client for Quassel (requires a running quasselcore)
 
-:exclamation: Your node version should be at least v16 (v20 recommended).
+:exclamation: Your node version should be at least v20.10 (`engines.node` is `>=20.10`; `app.js` uses import attributes).
+`npm test` works on the supported runtime (Node >=20.10).
 To install node last version, you can install [nvm](https://github.com/creationix/nvm).
 
 ### Screenshots
@@ -58,7 +59,18 @@ git pull && npm prune && npm update
 
 and run the following command: `node app.js`
 
+The default mode is https, so first create the key and certificate described under [Certificate](#certificate) below, or start with `-m http` behind a TLS-terminating reverse proxy.
+
 The server is now running.
+
+The app is started with `node app.js` (`npm start` does the same; the init scripts, the systemd service and the snap already do). `app.js` is not an executable script, so do not run it as `./app.js`.
+
+#### Stylesheets
+The theme `.css` files in `public/stylesheets` are committed and served statically; they are no longer compiled on request.
+After changing any `.less` file, regenerate them with `npm run build:css` and commit the result.
+
+#### Dependency audit
+`npm run audit:check` runs `npm audit --audit-level=high` and fails on any high or critical advisory. It is independent of `npm test`; run it separately (for example in CI).
 
 #### Settings
 It is recommended to copy settings.cjs file to a new settings-user.cjs file
@@ -69,12 +81,24 @@ File `settings-user.cjs` can then be modified to specify default quasselcore `ho
 All available settings are described in `settings.cjs` file.
 
 #### Certificate
-You must use your own certificate for https mode. The key file is located at ssl/key.pem, and the certificate ssl/cert.pem.
+You must provide your own certificate for https mode. No key or certificate is shipped with the repository: the key file must be at `ssl/key.pem`, and the certificate at `ssl/cert.pem`. Without them, https mode refuses to start (`ssl/key.pem is mandatory in order to run with SSL`). The `ssl/` directory is git-ignored so your key is never committed.
 
-You can generate a new self signed certificate with the following command:
+You can generate a self signed certificate with the following commands:
 ```
+mkdir -p ssl
 openssl req -x509 -newkey rsa:2048 -keyout ssl/key.pem -out ssl/cert.pem -nodes
+chmod 600 ssl/key.pem
 ```
+
+Alternatively, run in `http` mode (`-m http`) behind a reverse proxy that terminates TLS.
+
+In https mode, plain http requests on the same port are redirected to https.
+
+Set `webserver.redirectHost` in your settings file to the `host[:port]` that visitors should be sent to, inside the `webserver` object, for example `webserver: { redirectHost: 'chat.example.org:8443' }` (no URL scheme). It is recommended whenever the server is reachable by name. When it is set, the redirect always uses it and never the `Host` header. An invalid value stops the server at startup with exit code 6 in https mode; http and socket mode ignore the setting.
+
+Without it, the `Host` header is reflected only if it is a syntactically valid host name, IPv4 address or bracketed IPv6 address (with an optional port); otherwise the redirect goes to the configured listen address (or `localhost`).
+
+Websockets are https only in https mode: a WebSocket connection that did not arrive over TLS is closed with code 1008 before any data is read or relayed. The browser uses the secure scheme automatically when the page was loaded over https. This does not apply to socket mode or `-m http`, where a reverse proxy terminates TLS.
 
 #### Usage
 ```
@@ -110,6 +134,12 @@ If you want to access quassel-webserver behind a reverse proxy, here are some ti
 
 #### Socket mode
 You can launch quassel-webserver in local socket mode by adding `-s <path/to/qws.run>` to the command line. The specified path must point to a non-existent file, as it will be created by the application.
+
+The socket is created with mode `0660` (owner and group only). The server sets a umask of `0o117` just before creating it and restores the previous umask as soon as it is listening, so the socket is never created with wider permissions, whatever the inherited umask.
+
+Things to set up on your side:
+ * The reverse proxy user must share the socket's group. Either make the socket's parent directory setgid (`chmod g+s <dir>`, group set to the shared group) or give both users the same primary group. Otherwise the proxy cannot connect.
+ * The socket's parent directory must not be writable by untrusted users: anyone who can write there could delete or replace the socket.
 
 #### HTTP mode
 You can launch quassel-webserver in http mode by adding `-m http` to the command line.
